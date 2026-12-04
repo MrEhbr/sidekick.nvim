@@ -63,3 +63,43 @@ describe("nes enabled option", function()
     assert.are.same({}, Nes.get(buf))
   end)
 end)
+
+describe("nes update", function()
+  local orig_get_client
+  local bufs = {} ---@type integer[]
+
+  before_each(function()
+    orig_get_client = Config.get_client
+    bufs = { vim.api.nvim_create_buf(false, true), vim.api.nvim_create_buf(false, true) }
+    vim.api.nvim_set_current_buf(bufs[1])
+  end)
+
+  after_each(function()
+    Config.get_client = orig_get_client
+    for _, b in ipairs(bufs) do
+      vim.api.nvim_buf_delete(b, { force = true })
+    end
+  end)
+
+  local cases = {
+    { name = "requests edits for the current buffer", buf = 1, want = 1 },
+    { name = "skips a buffer that is no longer current", buf = 2, want = 0 },
+  }
+  for _, case in ipairs(cases) do
+    it(case.name, function()
+      local requests = 0
+      Config.get_client = function()
+        return {
+          id = 1,
+          offset_encoding = "utf-16",
+          request = function()
+            requests = requests + 1
+            return true, nil
+          end,
+        }
+      end
+      Nes.update({ buf = bufs[case.buf] })
+      assert.are.same(case.want, requests)
+    end)
+  end
+end)
