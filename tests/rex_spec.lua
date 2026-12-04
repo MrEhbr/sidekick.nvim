@@ -222,6 +222,44 @@ describe("rex session backend", function()
       end)
     end
 
+    it("re-applies the ratio with resize_pane after placing", function()
+      Rex._shares = { ["b:agent"] = 0.3 }
+      local calls = {} ---@type table[]
+      stub_rex(function(args)
+        if args[1] == "api" and args[3] == "session.view" then
+          return view(alone)
+        elseif args[1] == "api" then
+          calls[#calls + 1] = { args[3], vim.json.decode(args[4]) }
+        end
+        return {}
+      end)
+      session({}):place()
+      local ratio = calls[1] and calls[1][2].ratio
+      assert.is_true(math.abs(ratio - 0.7) < 1e-9)
+      assert.are.same({
+        {
+          "session.move_block",
+          {
+            session_id = "H",
+            block_id = "b:agent",
+            anchor_block_id = SELF,
+            direction = "horizontal",
+            ratio = ratio,
+          },
+        },
+        {
+          "session.resize_pane",
+          {
+            session_id = "H",
+            before_block_id = SELF,
+            after_block_id = "b:agent",
+            direction = "horizontal",
+            ratio = ratio,
+          },
+        },
+      }, calls)
+    end)
+
     it("records the agent's share from the server layout on hide", function()
       local calls = {} ---@type string[]
       stub_rex(function(args)

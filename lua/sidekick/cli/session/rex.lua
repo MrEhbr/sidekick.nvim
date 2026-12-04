@@ -279,10 +279,21 @@ function M:anchor_ratio()
 end
 
 function M:place()
-  self:api("session.move_block", {
-    anchor_block_id = vim.env.REX_BLOCK,
-    direction = Config.cli.mux.split.vertical and "horizontal" or "vertical",
-    ratio = self:anchor_ratio(),
+  local ratio = self:anchor_ratio()
+  local direction = Config.cli.mux.split.vertical and "horizontal" or "vertical"
+  self:api("session.move_block", { anchor_block_id = vim.env.REX_BLOCK, direction = direction, ratio = ratio })
+  -- session.move_block does not apply `ratio` while a client displays the window
+  rex({
+    "api",
+    "call",
+    "session.resize_pane",
+    vim.json.encode({
+      session_id = self.rex_session,
+      direction = direction,
+      before_block_id = vim.env.REX_BLOCK,
+      after_block_id = self.rex_block,
+      ratio = ratio,
+    }),
   })
 end
 
