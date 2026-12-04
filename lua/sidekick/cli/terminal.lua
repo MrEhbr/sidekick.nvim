@@ -312,10 +312,6 @@ function M:start()
   end
   self.pids = { vim.fn.jobpid(self.job) }
   self.started = true
-
-  if Config.cli.watch then
-    require("sidekick.cli.watch").enable()
-  end
 end
 
 function M:fix_cursorline()
