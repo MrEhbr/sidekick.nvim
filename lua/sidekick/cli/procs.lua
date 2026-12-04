@@ -103,6 +103,7 @@ local proc_fields = { env = M.env, cwd = M.cwd }
 ---@class sidekick.cli.Proc
 ---@field pid number
 ---@field ppid number
+---@field tty string controlling terminal, `?` or `??` when none
 ---@field cmd string
 ---@field env? table<string, string>
 ---@field cwd? string
@@ -132,16 +133,16 @@ function P:update()
   if (vim.env.USER or "") ~= "" then
     vim.list_extend(cmd, { "-u", vim.env.USER or "" })
   end
-  vim.list_extend(cmd, { "-ww", "-o", "pid,ppid,args" })
+  vim.list_extend(cmd, { "-ww", "-o", "pid,ppid,tty,args" })
   local lines = Util.exec(cmd)
   lines = vim.list_slice(lines or {}, 2) -- skip header
 
   for _, line in ipairs(lines or {}) do
-    local pid, ppid, args = line:match("^%s*(%d+)%s+(%d+)%s+(.*)$")
-    if pid and ppid and args then
+    local pid, ppid, tty, args = line:match("^%s*(%d+)%s+(%d+)%s+(%S+)%s+(.*)$")
+    if pid and ppid and tty and args then
       pid = assert(tonumber(pid), "invalid pid: " .. pid) --[[@as number]]
       ppid = assert(tonumber(ppid), "invalid ppid: " .. ppid) --[[@as number]]
-      self._procs[pid] = setmetatable({ pid = pid, ppid = ppid, cmd = args }, {
+      self._procs[pid] = setmetatable({ pid = pid, ppid = ppid, tty = tty, cmd = args }, {
         __index = function(t, k)
           local f = proc_fields[k]
           if f then

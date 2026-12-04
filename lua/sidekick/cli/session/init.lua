@@ -21,11 +21,21 @@ M._attached = {} ---@type table<string,sidekick.cli.Session>
 
 ---@alias sidekick.cli.session.Opts sidekick.cli.session.State|{cwd?:string,id?:string}
 
+---@class sidekick.cli.View
+---@field is_open fun(self):boolean
+---@field show fun(self)
+---@field hide fun(self)
+---@field toggle fun(self)
+---@field focus fun(self)
+---@field blur fun(self)
+---@field is_focused fun(self):boolean
+
 ---@class sidekick.cli.Session: sidekick.cli.session.State
 ---@field sid string unique id based on tool and cwd
 ---@field tool sidekick.cli.Tool
 ---@field backend string
 ---@field dump? fun(self:sidekick.cli.Session):string?
+---@field show? fun(self:sidekick.cli.Session) external sessions that implement `sidekick.cli.View` can be shown and hidden
 local B = {}
 B.__index = B
 B.priority = 0
@@ -67,6 +77,12 @@ end
 
 function B:is_attached()
   return M._attached[self.id] ~= nil
+end
+
+--- Whether the backend can be used in this environment
+---@return boolean
+function B.available()
+  return true
 end
 
 --- List all active sessions for this backend
@@ -121,10 +137,15 @@ function M.setup()
   end
   M.did_setup = true
   Config.tools() -- load tools, since they may register session backends
-  local session_backends = { tmux = "sidekick.cli.session.tmux", zellij = "sidekick.cli.session.zellij" }
+  local session_backends = {
+    tmux = "sidekick.cli.session.tmux",
+    zellij = "sidekick.cli.session.zellij",
+    rex = "sidekick.cli.session.rex",
+  }
   for name, mod in pairs(session_backends) do
-    if vim.fn.executable(name) == 1 then
-      M.register(name, require(mod))
+    local backend = require(mod)
+    if backend.available() then
+      M.register(name, backend)
     end
   end
   M.register("terminal", require("sidekick.cli.terminal"))

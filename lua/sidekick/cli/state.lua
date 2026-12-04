@@ -13,6 +13,7 @@ local M = {}
 ---@field session? sidekick.cli.Session
 ---@field started? boolean
 ---@field terminal? sidekick.cli.Terminal
+---@field view? sidekick.cli.View the terminal, or an external session that can be shown
 
 ---@class sidekick.cli.Filter
 ---@field attached? boolean
@@ -23,6 +24,7 @@ local M = {}
 ---@field session? string
 ---@field started? boolean
 ---@field terminal? boolean
+---@field view? boolean
 
 ---@class sidekick.cli.With
 ---@field filter? sidekick.cli.Filter
@@ -43,6 +45,7 @@ function M.is(t, filter)
     and (filter.session == nil or (t.session and t.session.id == filter.session))
     and (filter.started == nil or filter.started == t.started)
     and (filter.terminal == nil or filter.terminal == (t.terminal ~= nil))
+    and (filter.view == nil or filter.view == (t.view ~= nil))
 end
 
 ---@param session sidekick.cli.Session
@@ -59,6 +62,11 @@ function M.get_state(session)
         return session:is_attached()
       elseif k == "terminal" then
         return session.backend == "terminal" and Terminal.get(session.id) or nil
+      elseif k == "view" then
+        if session.backend == "terminal" then
+          return Terminal.get(session.id)
+        end
+        return session.started and session.show and session or nil
       end
     end,
   })
@@ -194,8 +202,17 @@ function M.attach(state, opts)
         terminal:focus()
       end
     end
-  elseif attached then
-    Util.info("Attached to `" .. state.tool.name .. "`")
+  else
+    if attached then
+      Util.info("Attached to `" .. state.tool.name .. "`")
+    end
+    local view = state.view
+    if view and (attached or opts.show) then
+      view:show()
+      if opts.show and opts.focus ~= false then
+        view:focus()
+      end
+    end
   end
   return state, attached
 end

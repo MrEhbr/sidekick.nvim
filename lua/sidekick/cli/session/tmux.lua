@@ -10,6 +10,10 @@ M.__index = M
 local PANE_FORMAT =
   "#{session_id}:#{pane_id}:#{pane_pid}:#{session_name}:#{?pane_current_path,#{pane_current_path},#{pane_start_path}}"
 
+function M.available()
+  return vim.fn.executable("tmux") == 1
+end
+
 ---@return sidekick.cli.terminal.Cmd?
 function M:attach()
   if self.sid == self.mux_session then

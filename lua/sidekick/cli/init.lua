@@ -100,14 +100,15 @@ end
 function M.toggle(opts)
   opts = filter_opts(opts)
   State.with(function(state, attached)
-    if not state.terminal then
+    local view = state.view
+    if not view then
       return
     end
     if not attached then
-      state.terminal:toggle()
+      view:toggle()
     end
-    if state.terminal:is_open() and opts.focus ~= false then
-      state.terminal:focus()
+    if view:is_open() and opts.focus ~= false then
+      view:focus()
     end
   end, {
     attach = true,
@@ -121,13 +122,14 @@ end
 function M.focus(opts)
   opts = filter_opts(opts)
   State.with(function(state)
-    if not state.terminal then
+    local view = state.view
+    if not view then
       return
     end
-    if state.terminal:is_focused() then
-      state.terminal:blur()
+    if view:is_focused() then
+      view:blur()
     else
-      state.terminal:focus()
+      view:focus()
     end
   end, {
     attach = true,
@@ -142,10 +144,10 @@ end
 function M.hide(opts)
   opts = filter_opts(opts)
   State.with(function(state)
-    return state.terminal and state.terminal:hide()
+    return state.view and state.view:hide()
   end, {
     all = opts.all,
-    filter = Util.merge(opts.filter, { terminal = true }),
+    filter = Util.merge(opts.filter, { view = true }),
   })
 end
 

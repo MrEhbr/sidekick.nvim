@@ -22,6 +22,10 @@ layout {
 session_serialization false
 ]]
 
+function M.available()
+  return vim.fn.executable("zellij") == 1
+end
+
 ---@return sidekick.cli.terminal.Cmd?
 function M:terminal()
   local layout = M.tpl
