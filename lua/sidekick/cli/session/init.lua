@@ -180,6 +180,9 @@ function M.detach(session)
   if M._attached[session.id] then
     M._attached[session.id] = nil
     session:detach()
+    if vim.tbl_isempty(M._attached) then
+      require("sidekick.cli.watch").disable()
+    end
     vim.schedule(function()
       Util.emit("SidekickCliDetach", { id = session.id })
     end)
@@ -212,6 +215,9 @@ function M.attach(session)
     session:start()
   end
   M._attached[session.id] = session
+  if Config.cli.watch then
+    require("sidekick.cli.watch").enable()
+  end
   Util.emit("SidekickCliAttach", { id = session.id })
   return session
 end
